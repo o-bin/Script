@@ -1,0 +1,140 @@
+// =====================================================================
+// examples/game_pong.script
+// Mini-juego Pong interactivo usando Canvas 2D, entrada de teclado,
+// física simple y sistema de partículas.
+// Controles: W/S o flechas Arriba/Abajo | R para reiniciar.
+// Ejecutar:
+//   python3 main.py examples/game_pong.script
+// =====================================================================
+
+var W = 900;
+var H = 540;
+var st = gui.state();
+st.set("p1_y", H * 0.5 - 50);
+st.set("p2_y", H * 0.5 - 50);
+st.set("bx", W * 0.5);
+st.set("by", H * 0.5);
+st.set("vx", 340.0);
+st.set("vy", 210.0);
+st.set("s1", 0);
+st.set("s2", 0);
+
+var fx = gfx.particles(180);
+var win = gui.window("Script Pong — Canvas 2D", W, H, "dark", 60);
+
+fn reset_ball(dir) {
+    st.set("bx", W * 0.5);
+    st.set("by", H * 0.5);
+    st.set("vx", 340.0 * dir);
+    st.set("vy", mathx.rand_range(-220.0, 220.0));
+}
+
+fn on_update(dt) {
+    var p1 = st.get("p1_y", 0.0);
+    var p2 = st.get("p2_y", 0.0);
+    var speed = 360.0;
+
+    if (ds.lor(win.is_key_down("w"), win.is_key_down("Up"))) {
+        p1 = mathx.max(20, p1 - speed * dt);
+    }
+    if (ds.lor(win.is_key_down("s"), win.is_key_down("Down"))) {
+        p1 = mathx.min(H - 120, p1 + speed * dt);
+    }
+
+    var bx = st.get("bx", 0.0) + st.get("vx", 0.0) * dt;
+    var by = st.get("by", 0.0) + st.get("vy", 0.0) * dt;
+    var vx = st.get("vx", 0.0);
+    var vy = st.get("vy", 0.0);
+
+    // IA simple para jugador 2
+    var target = by - 50;
+    if (p2 + 8 < target) {
+        p2 = p2 + 250.0 * dt;
+    } or (p2 - 8 > target) {
+        p2 = p2 - 250.0 * dt;
+    }
+    p2 = mathx.clamp(p2, 20, H - 120);
+
+    // Rebote paredes superior/inferior
+    if (by < 14) {
+        by = 14;
+        vy = mathx.abs(vy);
+        fx.emit(bx, by, 10, "#38bdf8", "#818cf8", 40, 140, 0.2, 0.5, 2, 5, 0, mathx.pi, 0);
+    }
+    if (by > H - 14) {
+        by = H - 14;
+        vy = -mathx.abs(vy);
+        fx.emit(bx, by, 10, "#38bdf8", "#818cf8", 40, 140, 0.2, 0.5, 2, 5, mathx.pi, mathx.tau, 0);
+    }
+
+    // Colisión paletas
+    if (ds.land(ds.land(bx < 52, vx < 0), ds.land(by >= p1, by <= p1 + 100))) {
+        vx = mathx.abs(vx) * 1.04;
+        fx.emit(46, by, 16, "#6366f1", "#22d3ee", 80, 220, 0.25, 0.65, 3, 6, -1.0, 1.0, 0);
+    }
+    if (ds.land(ds.land(bx > W - 52, vx > 0), ds.land(by >= p2, by <= p2 + 100))) {
+        vx = -mathx.abs(vx) * 1.04;
+        fx.emit(W - 46, by, 16, "#ec4899", "#fbbf24", 80, 220, 0.25, 0.65, 3, 6, 2.1, 4.1, 0);
+    }
+
+    // Puntuación
+    if (bx < 0) {
+        st.inc("s2", 1);
+        reset_ball(1);
+    } or (bx > W) {
+        st.inc("s1", 1);
+        reset_ball(-1);
+    } else {
+        st.set("bx", bx);
+        st.set("by", by);
+        st.set("vx", vx);
+        st.set("vy", vy);
+    }
+
+    st.set("p1_y", p1);
+    st.set("p2_y", p2);
+    fx.update(dt);
+}
+
+fn on_draw(c, w, h, dt) {
+    c.linear_gradient(0, 0, w, h, "#070b18", "#0f172a", true, 0);
+    c.dashed_line(w * 0.5, 20, w * 0.5, h - 20, "rgba(148,163,184,0.28)", 3, 14, 14);
+    c.circle(w * 0.5, h * 0.5, 76, ds.none(), "rgba(99,102,241,0.22)", 2);
+
+    // Marcador
+    c.text(w * 0.5 - 70, 44, ds.to_str(st.get("s1", 0)), "#818cf8", 46, "mono", true, "center", "middle");
+    c.text(w * 0.5 + 70, 44, ds.to_str(st.get("s2", 0)), "#f472b6", 46, "mono", true, "center", "middle");
+
+    // Paletas con brillo
+    var p1 = st.get("p1_y", 0.0);
+    var p2 = st.get("p2_y", 0.0);
+    c.shadow(30, p1, 16, 100, 8, 12, 0, 0, "rgba(99,102,241,0.55)");
+    c.rect(30, p1, 16, 100, "#6366f1", "#a5b4fc", 1.5, 8);
+
+    c.shadow(w - 46, p2, 16, 100, 8, 12, 0, 0, "rgba(236,72,153,0.55)");
+    c.rect(w - 46, p2, 16, 100, "#ec4899", "#f9a8d4", 1.5, 8);
+
+    // Partículas y pelota
+    fx.draw(c);
+    var bx = st.get("bx", 0.0);
+    var by = st.get("by", 0.0);
+    c.radial_gradient(bx, by, 26, "rgba(56,189,248,0.55)", "rgba(56,189,248,0.0)");
+    c.circle(bx, by, 11, "#e0f2fe", "#38bdf8", 2.0);
+
+    c.text(w * 0.5, h - 22, "W / S o ↑ / ↓ para mover · Esc para salir", "#64748b", 12, "sans", false, "center", "middle");
+}
+
+fn on_key(sym, ch) {
+    if (sym == "Escape") {
+        win.close();
+    } or (sym == "r") {
+        st.set("s1", 0);
+        st.set("s2", 0);
+        reset_ball(1);
+    }
+}
+
+win.on_update(on_update);
+win.on_draw(on_draw);
+win.on_key_down(on_key);
+win.run();

@@ -1,0 +1,101 @@
+// =====================================================================
+// examples/form_app.script
+// Demostración de widgets de formulario, pestañas, modales y toasts.
+// Ejecutar:
+//   python3 main.py examples/form_app.script --headless --screenshot form_app.png
+// =====================================================================
+
+var win = gui.window("Script — Formulario & Widgets", 920, 640, "nord");
+
+var root = ui.vbox(20, 14);
+root.add(ui.heading("Catálogo de Componentes UI", 24));
+root.add(ui.label("Ejemplo interactivo de entradas, validación, selector de color, pestañas y diálogos.", 12, "#d8dee9"));
+
+// Pestaña 1: Formulario
+var tab_form = ui.vbox(12, 12);
+var card_user = ui.card("Registro de Proyecto", "Complete los campos del proyecto");
+
+var row1 = ui.hbox(0, 14);
+row1.set_size(ds.none(), 62);
+var name_col = ui.vbox(0, 4);
+name_col.set_flex(1.0);
+name_col.add(ui.label("Nombre del proyecto", 12, "#d8dee9", true));
+var inp_name = ui.input("Script Studio", "Nombre...");
+name_col.add(inp_name);
+
+var lang_col = ui.vbox(0, 4);
+lang_col.set_flex(1.0);
+lang_col.add(ui.label("Backend gráfico", 12, "#d8dee9", true));
+var dd_backend = ui.dropdown(["Pillow RGBA + Tk", "SVG Vectorial", "Headless Offline"], 0);
+lang_col.add(dd_backend);
+
+row1.add(name_col);
+row1.add(lang_col);
+card_user.add(row1);
+
+var row2 = ui.hbox(0, 14);
+row2.set_size(ds.none(), 62);
+var pwd_col = ui.vbox(0, 4);
+pwd_col.set_flex(1.0);
+pwd_col.add(ui.label("Clave API (oculta)", 12, "#d8dee9", true));
+pwd_col.add(ui.input("secret1234", "Clave...", true));
+
+var num_col = ui.vbox(0, 4);
+num_col.add(ui.label("Hilos de render", 12, "#d8dee9", true));
+num_col.add(ui.number_input(4, 1, 32, 1));
+row2.add(pwd_col);
+row2.add(num_col);
+card_user.add(row2);
+
+card_user.add(ui.label("Color principal del proyecto", 12, "#d8dee9", true));
+card_user.add(ui.color_picker(ds.none(), 1));
+
+card_user.add(ui.label("Perfil de rendimiento", 12, "#d8dee9", true));
+card_user.add(ui.radio_group(["Ahorro", "Balanceado", "Máxima Calidad"], 2, true));
+
+var opts_row = ui.hbox(0, 20);
+opts_row.set_size(ds.none(), 32);
+opts_row.add(ui.checkbox("Anti-aliasing", true));
+opts_row.add(ui.checkbox("Exportar SVG", false));
+opts_row.add(ui.toggle("Notificaciones", true));
+card_user.add(opts_row);
+
+var btn_row = ui.hbox(0, 10);
+btn_row.set_size(ds.none(), 40);
+var b_save = ui.button("Guardar", "primary");
+var b_ok = ui.button("Verificar", "success");
+var b_warn = ui.button("Advertencia", "warning");
+var b_del = ui.button("Reiniciar", "danger");
+var b_ghost = ui.button("Cancelar", "ghost");
+
+fn notify_save(b) {
+    win.toast("Proyecto '" + inp_name.value + "' guardado", "success", 2.5);
+}
+b_save.on_click(notify_save);
+btn_row.add(b_save);
+btn_row.add(b_ok);
+btn_row.add(b_warn);
+btn_row.add(b_del);
+btn_row.add(ui.spacer());
+btn_row.add(b_ghost);
+
+card_user.add(ui.separator());
+card_user.add(btn_row);
+tab_form.add(card_user);
+
+// Pestaña 2: Progreso
+var tab_prog = ui.card("Estado de Compilación", "Métricas en vivo");
+tab_prog.add(ui.progress(0.92, "Compilación de Shaders", true, "success"));
+tab_prog.add(ui.progress(0.68, "Optimización de Geometría", true, "primary"));
+tab_prog.add(ui.progress(0.45, "Exportación de Recursos", true, "warning"));
+tab_prog.add(ui.slider(0, 100, 72, "Calidad de Sombras"));
+
+var tabs = ui.tabs([
+    ["Formulario", tab_form],
+    ["Progreso", tab_prog]
+], 0);
+root.add(tabs);
+
+win.set_root(root);
+win.toast("Todos los controles listos", "info", 3.0);
+win.run();

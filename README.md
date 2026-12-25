@@ -14,9 +14,12 @@ python3 main.py <filename>.script
 If invoked without arguments or with a file lacking the `.script` extension, the interpreter exits with code `1` and outputs:
 
 ```text
-usage: python main.py <name_of_your_file>.script
-
+usage: python main.py <name_of_your_file>.script [--headless] [--frames N] [--screenshot out.png]
 ```
+
+### Standard GUI & Rendering Library (`script_gui`)
+
+The runtime automatically exposes the complete GUI, 2D/3D rendering, animation, color, math, and data-structure library (`gui`, `gfx`, `gfx3d`, `ui`, `colors`, `mathx`, `vec`, `anim`, `ds`). See [`docs/GUI_LIBRARY.md`](docs/GUI_LIBRARY.md) and the runnable apps in `examples/` (`dashboard.script`, `scene_2d.script`, `scene_3d.script`, `form_app.script`, `game_pong.script`, `paint_app.script`).
 
 ---
 

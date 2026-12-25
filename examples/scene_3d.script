@@ -1,0 +1,79 @@
+// =====================================================================
+// examples/scene_3d.script
+// Motor de renderizado 3D por software en Script.
+// Incluye cubo, toroide, esfera, pirámide, iluminación direccional,
+// niebla atmosférica y cámara orbital interactiva.
+// Ejecutar:
+//   python3 main.py examples/scene_3d.script
+//   python3 main.py examples/scene_3d.script --headless --screenshot scene_3d.png
+// =====================================================================
+
+var scene = gfx3d.scene(ds.none(), "#070d1f");
+scene.camera.orbit(7.6, 38, 24);
+scene.set_light(0.55, 0.85, 0.50, 0.25);
+
+var cube = gfx3d.cube(1.45, "#6366f1");
+cube.set_pos(-2.2, 0.85, -0.5);
+cube.set_rot_deg(18, 34, 10);
+scene.add(cube);
+
+var torus = gfx3d.torus(0.95, 0.34, 24, 16, "#ec4899");
+torus.set_pos(0.2, 1.25, 0.1);
+torus.set_rot_deg(58, 20, -15);
+scene.add(torus);
+
+var sphere = gfx3d.sphere(0.88, 14, 20, "#0ea5e9");
+sphere.set_pos(2.35, 0.92, -0.4);
+scene.add(sphere);
+
+var pyramid = gfx3d.pyramid(1.4, 1.75, "#f59e0b");
+pyramid.set_pos(-0.2, 0.0, -2.3);
+pyramid.set_rot_deg(0, 22, 0);
+scene.add(pyramid);
+
+var cyl = gfx3d.cylinder(0.55, 1.5, 20, "#10b981");
+cyl.set_pos(1.6, 0.75, 1.9);
+scene.add(cyl);
+
+var state = gui.state();
+state.set("mode", "shaded");
+state.set("angle", 0.0);
+
+var win = gui.window("Script — Renderizador 3D", 1040, 660, "dark");
+
+var root = ui.vbox(16, 12);
+var header = ui.hbox(0, 12);
+header.set_size(ds.none(), 42);
+header.add(ui.heading("Script 3D Software Renderer", 22));
+header.add(ui.spacer());
+
+var mode_dd = ui.dropdown(["shaded", "shaded_wire", "wireframe", "solid"], 0);
+var view3d = ui.scene3d_view(scene, "shaded");
+fn on_mode(idx, name) {
+    view3d.mode = name;
+    state.set("mode", name);
+}
+mode_dd.on_change(on_mode);
+header.add(ui.label("Modo:", 12, "#94a3b8"));
+header.add(mode_dd);
+root.add(header);
+
+var card_vp = ui.card(ds.none(), ds.none(), 6, 6);
+card_vp.set_flex(1.0);
+card_vp.add(view3d);
+root.add(card_vp);
+
+var footer = ui.status_bar("Arrastra con el ratón para orbitar · Rueda para zoom", "5 primitivas 3D | Lambert + Blinn-Phong + Niebla");
+root.add(footer);
+
+fn on_tick(dt) {
+    var a = state.get("angle", 0.0) + dt;
+    state.set("angle", a);
+    cube.set_rot(a * 0.65, a * 0.9, 0.2);
+    torus.set_rot(1.0 + a * 0.5, a * 0.85, -0.3);
+    pyramid.set_rot(0.0, a * 0.7, 0.0);
+}
+
+win.on_update(on_tick);
+win.set_root(root);
+win.run();

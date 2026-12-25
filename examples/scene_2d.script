@@ -1,0 +1,96 @@
+// =====================================================================
+// examples/scene_2d.script
+// Demostración completa del motor de renderizado 2D (gradientes, Bézier,
+// estrellas, polígonos, partículas, texto y exportación PNG + SVG).
+// Ejecutar:
+//   python3 main.py examples/scene_2d.script --headless --screenshot scene_2d.png
+// =====================================================================
+
+var W = 960;
+var H = 600;
+var c = gfx.canvas(W, H, "#090d1f", true);
+
+// Cielo con gradiente crepuscular
+c.linear_gradient(0, 0, W, H * 0.72, "#0b1026", "#2e1f5e", true, 0);
+c.linear_gradient(0, H * 0.45, W, H * 0.28, "rgba(249,115,22,0.0)", "rgba(244,114,182,0.38)", true, 0);
+
+// Sol con halo radial
+c.radial_gradient(W * 0.5, H * 0.37, 190, "rgba(251,191,36,0.52)", "rgba(251,191,36,0.0)");
+c.circle(W * 0.5, H * 0.37, 66, "#fde68a");
+c.circle(W * 0.5, H * 0.37, 54, "#fbbf24");
+
+// Estrellas procedurales deterministas
+mathx.rand_seed(42);
+var i = 0;
+while (i < 55) {
+    var sx = mathx.rand_range(20, W - 20);
+    var sy = mathx.rand_range(16, H * 0.40);
+    var sr = mathx.rand_range(1.0, 2.8);
+    var sa = mathx.rand_range(0.35, 0.95);
+    c.circle(sx, sy, sr, colors.alpha("#f8fafc", sa));
+    i++;
+}
+
+// Estrellas brillantes de 5 puntas
+c.star(160, 110, 14, 6, 5, "#fde68a");
+c.star(805, 95, 11, 4.5, 5, "#bae6fd");
+c.star(710, 165, 8, 3.5, 4, "#f9a8d4");
+
+// Montañas lejanas en capas (parallax)
+c.polygon([
+    [0, 420], [140, 270], [290, 365], [440, 240],
+    [610, 345], [780, 230], [960, 360], [960, 460], [0, 460]
+], "#1e1b4b");
+
+c.polygon([
+    [0, 440], [110, 325], [240, 405], [380, 310],
+    [540, 395], [685, 295], [840, 390], [960, 330], [960, 470], [0, 470]
+], "#172554");
+
+// Agua con gradiente y reflejos
+c.linear_gradient(0, 420, W, 180, "#1e3a8a", "#061826", true, 0);
+
+var wave_i = 0;
+while (wave_i < 16) {
+    var wy = 434 + wave_i * 10;
+    var ww = 160 - wave_i * 5;
+    var wx = W * 0.5 - ww * 0.5 + mathx.sin(wave_i * 1.4) * 18;
+    c.rect(wx, wy, ww, 3.5, colors.alpha("#fde68a", 0.55 - wave_i * 0.03), ds.none(), 0, 2);
+    wave_i++;
+}
+
+// Curvas Bézier decorativas (aurora)
+c.bezier_cubic(40, 175, 260, 50, 420, 210, 680, 85, "rgba(52,211,153,0.52)", 4.0);
+c.bezier_cubic(120, 200, 340, 80, 520, 235, 900, 110, "rgba(56,189,248,0.45)", 3.0);
+
+// Partículas flotantes
+var emitter = gfx.particles(120);
+emitter.emit(W * 0.5, H * 0.37, 36, "#fde68a", "#f472b6", 40, 210, 0.5, 1.5, 2.5, 6.5, 0, mathx.tau, -20);
+emitter.update(0.35);
+emitter.draw(c);
+
+// Polígono geométrico rotado en la esquina (transform stack)
+c.save();
+c.translate(120, 495);
+c.rotate_deg(18);
+c.regular_polygon(0, 0, 38, 6, "rgba(99,102,241,0.35)", "#818cf8", 2.0);
+c.regular_polygon(0, 0, 22, 3, "rgba(56,189,248,0.5)", "#bae6fd", 1.5);
+c.restore();
+
+// Tarjeta glassmorphism con título sobre la escena
+c.shadow(36, 28, 370, 84, 14, 18, 0, 8, "rgba(0,0,0,0.45)");
+c.rect(36, 28, 370, 84, "rgba(15,23,42,0.72)", "rgba(148,163,184,0.35)", 1.2, 14);
+c.text(58, 52, "Script Canvas 2D Engine", "#f8fafc", 22, "sans", true);
+c.text(58, 84, "Gradientes · Bézier · Partículas · SVG · PNG", "#94a3b8", 12, "sans", false);
+
+// Guardar salidas PNG y SVG
+c.save_png("scene_2d.png");
+c.save_svg("scene_2d.svg");
+
+// También mostrar en ventana interactiva si no está en modo headless
+var win = gui.window("Script — Escena 2D", W, H, "dark");
+fn draw_scene(canvas, w, h, dt) {
+    canvas.image(c.surface, 0, 0, w, h);
+}
+win.on_draw(draw_scene);
+win.run();

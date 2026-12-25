@@ -1,0 +1,107 @@
+// =====================================================================
+// examples/paint_app.script
+// Aplicación de dibujo interactivo (Paint) usando CanvasView,
+// ColorPicker, Slider de grosor y exportación PNG.
+// Ejecutar:
+//   python3 main.py examples/paint_app.script
+// =====================================================================
+
+var W = 960;
+var H = 640;
+var layer = gfx.canvas(880, 480, "#0b1220");
+layer.grid(32, "rgba(148,163,184,0.10)", 1.0, 4, "rgba(148,163,184,0.20)");
+
+// Trazo inicial de muestra para que el lienzo luzca activo al abrir
+layer.bezier_cubic(120, 320, 260, 120, 440, 410, 620, 180, "#6366f1", 6);
+layer.bezier_cubic(200, 380, 340, 180, 520, 360, 740, 140, "#38bdf8", 4);
+layer.star(620, 180, 24, 10, 5, "#fbbf24");
+layer.circle(260, 210, 26, "rgba(236,72,153,0.75)", "#f9a8d4", 2);
+
+var st = gui.state();
+st.set("color", "#6366f1");
+st.set("size", 8.0);
+st.set("drawing", false);
+st.set("last_x", 0.0);
+st.set("last_y", 0.0);
+
+var win = gui.window("Script Paint Studio", W, H, "dracula");
+
+var root = ui.vbox(14, 10);
+
+// Barra de herramientas
+var toolbar = ui.hbox(10, 14, "#282a36", "#44475a", 10);
+toolbar.set_size(ds.none(), 56);
+toolbar.add(ui.heading("Paint Studio", 17, "#bd93f9"));
+
+var picker = ui.color_picker(ds.none(), 0);
+fn on_color(hex_c) {
+    st.set("color", hex_c);
+}
+picker.on_change(on_color);
+toolbar.add(picker);
+
+var brush_slider = ui.slider(2, 36, 8, "Grosor");
+brush_slider.set_size(140, 38);
+fn on_brush(val) {
+    st.set("size", val);
+}
+brush_slider.on_change(on_brush);
+toolbar.add(brush_slider);
+
+toolbar.add(ui.spacer());
+var btn_clear = ui.button("Limpiar", "danger");
+var btn_save = ui.button("Guardar PNG", "success");
+fn do_clear(b) {
+    layer.clear("#0b1220");
+    layer.grid(32, "rgba(148,163,184,0.10)", 1.0, 4, "rgba(148,163,184,0.20)");
+    win.toast("Lienzo limpiado", "info", 1.8);
+}
+fn do_save(b) {
+    layer.save_png("paint_output.png");
+    win.toast("Guardado: paint_output.png", "success", 2.4);
+}
+btn_clear.on_click(do_clear);
+btn_save.on_click(do_save);
+toolbar.add(btn_clear);
+toolbar.add(btn_save);
+root.add(toolbar);
+
+// Área de dibujo
+fn draw_board(c, vw, vh, dt) {
+    c.image(layer.surface, 0, 0, vw, vh);
+}
+var board = ui.canvas_view(draw_board);
+board.set_flex(1.0);
+
+fn on_down(px, py, btn) {
+    st.set("drawing", true);
+    st.set("last_x", px);
+    st.set("last_y", py);
+    layer.circle(px, py, st.get("size", 8.0) * 0.5, st.get("color", "#6366f1"));
+}
+fn on_move(px, py) {
+    if (st.get("drawing", false)) {
+        layer.line(
+            st.get("last_x", px), st.get("last_y", py),
+            px, py,
+            st.get("color", "#6366f1"),
+            st.get("size", 8.0)
+        );
+        layer.circle(px, py, st.get("size", 8.0) * 0.5, st.get("color", "#6366f1"));
+        st.set("last_x", px);
+        st.set("last_y", py);
+    }
+}
+fn on_up(px, py, btn) {
+    st.set("drawing", false);
+}
+
+board.on_pointer_down.on(on_down);
+board.on_pointer_move.on(on_move);
+board.on_pointer_up.on(on_up);
+root.add(board);
+
+root.add(ui.status_bar("Haz clic y arrastra sobre el lienzo para pintar", "Tema: Dracula"));
+
+win.set_root(root);
+win.run();

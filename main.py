@@ -553,12 +553,41 @@ class Transpiler:
 # 4. PUNTO DE ENTRADA (CLI & Runtime)
 # =====================================================================
 
+def _parse_cli_args(argv):
+    """Analiza argumentos CLI manteniendo compatibilidad con: python main.py archivo.script"""
+    filepath = None
+    headless = False
+    screenshot = None
+    max_frames = None
+
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == '--headless':
+            headless = True
+        elif arg == '--screenshot' and i + 1 < len(argv):
+            i += 1
+            screenshot = argv[i]
+        elif arg == '--frames' and i + 1 < len(argv):
+            i += 1
+            max_frames = int(argv[i])
+        elif arg.startswith('-'):
+            return None, False, None, None
+        elif filepath is None:
+            filepath = arg
+        else:
+            return None, False, None, None
+        i += 1
+
+    return filepath, headless, screenshot, max_frames
+
+
 def main():
-    if len(sys.argv) != 2 or not sys.argv[1].endswith('.script'):
-        print("usage: python main.py <name_of_your_file>.script")
+    filepath, headless, screenshot, max_frames = _parse_cli_args(sys.argv[1:])
+    if not filepath or not filepath.endswith('.script'):
+        print("usage: python main.py <name_of_your_file>.script [--headless] [--frames N] [--screenshot out.png]")
         sys.exit(1)
 
-    filepath = sys.argv[1]
     if not os.path.isfile(filepath):
         print(f"Error: file '{filepath}' not found.")
         sys.exit(1)
@@ -574,10 +603,29 @@ def main():
         transpiler = Transpiler()
         python_code = transpiler.transpile(ast)
 
-        # Ejecución dinámica del código transpilado
+        # Inyectar librería estándar GUI y renderizado (script_gui)
+        script_root = os.path.dirname(os.path.abspath(__file__))
+        if script_root not in sys.path:
+            sys.path.insert(0, script_root)
+
         exec_globals = {}
+        try:
+            import script_gui
+            script_gui.inject_into_globals(
+                exec_globals,
+                script_file=filepath,
+                headless=headless if headless else None,
+                screenshot=screenshot,
+                max_frames=max_frames,
+            )
+        except ImportError:
+            pass
+
+        # Ejecución dinámica del código transpilado
         exec(python_code, exec_globals)
 
+    except SystemExit:
+        raise
     except Exception as e:
         print(f"Script Error: {e}", file=sys.stderr)
         sys.exit(1)
